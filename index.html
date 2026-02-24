@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vật Lý 12: Tia X & CT Scan (Ultimate Edition)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0b1120;
+            --bg-panel: rgba(30, 41, 59, 0.95);
+            --text-primary: #ffffff;
+            --text-secondary: #cbd5e1;
+            --accent-cyan: #22d3ee;
+            --accent-blue: #818cf8;
+            --danger: #ff4757;
+            --success: #10b981;
+            --gold: #fbbf24;
+            --base-size: 20px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { font-size: var(--base-size); }
+        @media (min-width: 2000px) { html { font-size: 26px; } }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-primary);
+            overflow: hidden; line-height: 1.5;
+        }
+
+        /* --- BACKGROUND --- */
+        .bg-simulation {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(34, 211, 238, 0.08) 0%, transparent 60%),
+                radial-gradient(circle at 80% 70%, rgba(99, 102, 241, 0.12) 0%, transparent 60%);
+            filter: blur(90px); animation: pulseField 18s ease-in-out infinite alternate;
+        }
+        .bg-grid {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+        @keyframes pulseField { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.05); opacity: 1; } }
+
+        /* --- CONTAINER --- */
+        .presentation-container { height: 100vh; width: 100vw; overflow-y: scroll; scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+        .slide { height: 100vh; width: 100vw; scroll-snap-align: start; display: flex; align-items: center; justify-content: center; padding: 30px 50px; }
+        .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; max-width: 1600px; width: 100%; align-items: center; }
+
+        /* --- PANELS --- */
+        .tech-panel {
+            background: var(--bg-panel); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 20px; padding: 40px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4); position: relative;
+        }
+        .tech-panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent); }
+
+        /* --- TYPOGRAPHY --- */
+        h1 { font-size: 3.5rem; font-weight: 900; line-height: 1.2; margin-bottom: 20px; background: linear-gradient(135deg, #fff, var(--accent-cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        h2 { font-size: 2.2rem; font-weight: 800; color: var(--accent-cyan); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 15px; color: #fff; display: flex; align-items: center; }
+        h3::before { content: '►'; font-size: 0.8em; color: var(--accent-cyan); margin-right: 12px; }
+        p { font-size: 1.1rem; font-weight: 400; margin-bottom: 20px; text-align: justify; color: var(--text-secondary); }
+        .tech-tag { padding: 6px 12px; background: rgba(34, 211, 238, 0.1); color: var(--accent-cyan); border: 1px solid var(--accent-cyan); border-radius: 6px; font-size: 0.9rem; font-weight: 700; margin-bottom: 20px; display: inline-block; }
+        .highlight { color: var(--accent-cyan); font-weight: 700; }
+        .tech-list { list-style: none; } .tech-list li { font-size: 1.15rem; margin-bottom: 12px; padding-left: 30px; position: relative; font-weight: 500; } .tech-list li::before { content: ''; position: absolute; left: 0; top: 10px; width: 8px; height: 8px; background: var(--accent-cyan); transform: rotate(45deg); }
+
+        /* --- HÌNH ẢNH --- */
+        .image-scanner { position: relative; width: 100%; height: 100%; min-height: 500px; max-height: 80vh; display: flex; justify-content: center; align-items: center; border-radius: 20px; border: 2px solid rgba(56, 189, 248, 0.3); background: rgba(15, 23, 42, 0.5); overflow: hidden; cursor: zoom-in; transition: all 0.3s; }
+        .image-scanner:hover { border-color: var(--accent-cyan); box-shadow: 0 0 20px rgba(34, 211, 238, 0.3); }
+        .image-scanner img { width: 100%; height: 100%; object-fit: cover; filter: brightness(1.05) contrast(1.05); z-index: 1; transition: transform 0.5s ease; }
+        .image-scanner:hover img { transform: scale(1.03); } 
+        .caption { position: absolute; bottom: 0; left: 0; width: 100%; font-size: 0.95rem; font-weight: 600; padding: 12px 20px; background: rgba(15, 23, 42, 0.95); border-top: 1px solid var(--accent-cyan); color: var(--accent-cyan); z-index: 10; pointer-events: none;}
+        .scan-line { position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: var(--accent-cyan); box-shadow: 0 0 15px var(--accent-cyan); animation: scanning 4s ease-in-out infinite; z-index: 5; opacity: 0.8; pointer-events: none;}
+
+        /* --- DUAL SCANNER --- */
+        .dual-scanner { display: flex; flex-direction: column; width: 100%; height: 100%; gap: 20px; padding: 0; background: transparent; border: none; box-shadow: none; pointer-events: none;}
+        .img-slot { flex: 1; position: relative; border: 2px solid rgba(34, 211, 238, 0.4); border-radius: 16px; overflow: hidden; background: rgba(15, 23, 42, 0.5); cursor: zoom-in; pointer-events: auto; transition: all 0.3s; }
+        .img-slot:hover { border-color: var(--accent-cyan); box-shadow: 0 0 15px rgba(34, 211, 238, 0.2); }
+        .img-slot img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+        .img-slot:hover img { transform: scale(1.05); }
+        .img-slot .scan-line { height: 3px; opacity: 0.8; animation: scanning 3.5s ease-in-out infinite; background: var(--accent-cyan); box-shadow: 0 0 15px var(--accent-cyan); }
+        .sub-label { position: absolute; bottom: 0; left: 0; background: rgba(15, 23, 42, 0.95); color: var(--accent-cyan); font-size: 0.8rem; padding: 5px 12px; border-top-right-radius: 8px; font-weight: 700; border-top: 1px solid var(--accent-cyan); border-right: 1px solid var(--accent-cyan); z-index: 6; pointer-events: none; }
+
+        /* --- MODAL POPUP --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 5, 10, 0.95); z-index: 9999; display: none; justify-content: center; align-items: center; backdrop-filter: blur(15px); opacity: 0; transition: opacity 0.4s ease; }
+        .modal-window { position: relative; width: 98vw; height: 96vh; border: 1px solid rgba(34, 211, 238, 0.5); border-radius: 12px; background: rgba(10, 15, 25, 0.9); box-shadow: 0 0 80px rgba(34, 211, 238, 0.15); transform: scale(0.95); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); overflow: hidden; display: flex; flex-direction: column; }
+        .modal-window img { width: 100%; height: 100%; object-fit: contain; padding: 40px; display: block; }
+        .modal-close { position: absolute; top: 20px; right: 30px; width: 50px; height: 50px; background: rgba(255, 255, 255, 0.05); color: var(--accent-cyan); border: 1px solid rgba(34, 211, 238, 0.3); border-radius: 50%; font-family: 'Montserrat', sans-serif; font-weight: 300; font-size: 32px; line-height: 1; cursor: pointer; z-index: 100; display: flex; justify-content: center; align-items: center; transition: all 0.3s ease; backdrop-filter: blur(5px); }
+        .modal-close:hover { background: var(--danger); border-color: var(--danger); color: white; transform: rotate(90deg) scale(1.1); box-shadow: 0 0 20px rgba(255, 71, 87, 0.5); }
+        .modal-caption { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(0deg, rgba(0,0,0,0.9), transparent); color: var(--text-primary); padding: 20px; padding-bottom: 30px; text-align: center; font-weight: 600; font-size: 1.3rem; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+
+        /* --- EXTRAS --- */
+        .digital-readout { border-left: 4px solid var(--accent-cyan); padding: 20px; margin: 25px 0; font-size: 1.8rem; font-weight: 700; background: rgba(0,0,0,0.3); font-family: 'Courier New', monospace; color: #fff; }
+        .data-table { width: 100%; border: 1px solid rgba(56, 189, 248, 0.3); margin-top: 20px; border-radius: 12px; overflow: hidden; }
+        .data-table th { font-size: 1rem; padding: 15px; font-weight: 700; background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); }
+        .data-table td { font-size: 1.1rem; padding: 15px; text-align: center; border-top: 1px solid rgba(255,255,255,0.05); }
+        .warning-box { border-left: 4px solid var(--danger); padding: 15px 20px; background: rgba(244, 63, 94, 0.1); margin-top: 20px; }
+        .warning-box h3 { color: var(--danger); margin-bottom: 5px; font-size: 1.2rem; } .warning-box h3::before { content: '!'; color: var(--danger); margin-right: 10px; }
+
+        /* --- QUIZ & TEAM MEMBERS --- */
+        .quiz-box { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .quiz-btn { background: rgba(15, 23, 42, 0.6); border: 2px solid rgba(56, 189, 248, 0.3); color: var(--text-primary); padding: 15px 20px; border-radius: 12px; font-family: 'Montserrat', sans-serif; font-size: 1.1rem; font-weight: 600; cursor: pointer; text-align: left; transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .quiz-btn:hover { background: rgba(56, 189, 248, 0.15); border-color: var(--accent-cyan); transform: translateX(10px); }
+        .quiz-btn.correct { background: rgba(16, 185, 129, 0.2); border-color: var(--success); color: var(--success); box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); transform: translateX(0); }
+        .quiz-btn.wrong { background: rgba(255, 71, 87, 0.2); border-color: var(--danger); color: var(--danger); animation: shake 0.4s ease-in-out; }
+        @keyframes shake { 0%, 100% {transform: translateX(0);} 25% {transform: translateX(-5px);} 75% {transform: translateX(5px);} }
+
+        .team-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-top: 30px; }
+        .member-card { background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 12px; padding: 20px; transition: transform 0.3s ease; }
+        .member-card:hover { transform: translateY(-5px); border-color: var(--accent-cyan); }
+        .member-name { font-size: 1.3rem; font-weight: 800; color: var(--accent-cyan); margin-bottom: 5px; }
+        .member-role { font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 15px; font-style: italic; }
+        
+        .progress-container { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 5px; position: relative; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan)); border-radius: 5px; width: 0%; transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1); }
+        .mvp-card { border-color: var(--gold); box-shadow: 0 0 15px rgba(251, 191, 36, 0.15); }
+        .mvp-card .member-name { color: var(--gold); }
+        .mvp-card .progress-fill { background: linear-gradient(90deg, #f59e0b, #fcd34d); box-shadow: 0 0 10px rgba(251, 191, 36, 0.6); }
+        .progress-text { position: absolute; right: 0; top: -25px; font-size: 0.9rem; font-weight: 700; color: #fff; }
+
+
+        /* --- ANIMATION --- */
+        .hidden-left { opacity: 0; transform: translateX(-50px); transition: 0.8s ease-out; } .hidden-right { opacity: 0; transform: translateX(50px); transition: 0.8s ease-out; } .show { opacity: 1; transform: translateX(0); }
+        .nav-dots { position: fixed; right: 30px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 15px; z-index: 100; }
+        .dot { width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; background: transparent; cursor: pointer; transition: 0.3s; }
+        .dot.active { background: var(--accent-cyan); border-color: var(--accent-cyan); transform: scale(1.3); }
+        @keyframes scanning { 0% { top: -5%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 105%; opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-simulation"></div>
+
+    <div class="modal-overlay" id="imgModal" onclick="closeModal()">
+        <div class="modal-window" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeModal()">×</button>
+            <img id="modalImg" src="" alt="Full View">
+            <div class="modal-caption" id="modalCap">Chi tiết hình ảnh</div>
+        </div>
+    </div>
+
+    <div class="nav-dots">
+        <div class="dot active" onclick="scrollToSlide(0)"></div>
+        <div class="dot" onclick="scrollToSlide(1)"></div>
+        <div class="dot" onclick="scrollToSlide(2)"></div>
+        <div class="dot" onclick="scrollToSlide(3)"></div>
+        <div class="dot" onclick="scrollToSlide(4)"></div>
+        <div class="dot" onclick="scrollToSlide(5)"></div>
+        <div class="dot" onclick="scrollToSlide(6)"></div>
+        <div class="dot" onclick="scrollToSlide(7)"></div>
+        <div class="dot" onclick="scrollToSlide(8)"></div>
+    </div>
+
+    <div class="presentation-container">
+        
+        <section class="slide">
+            <div class="content-grid">
+                <div class="text-content hidden-left">
+                    <span class="tech-tag">CHUYÊN ĐỀ VẬT LÝ 12</span>
+                    <h1>TIA X &<br>ỐNG COOLIDGE</h1>
+                    <div class="tech-panel" style="margin-top: 30px;">
+                        <p style="font-size: 1.3rem; border-left: 4px solid var(--accent-cyan); padding-left: 20px; font-style: italic; margin-bottom: 0;">
+                            "Một khám phá tình cờ trong phòng thí nghiệm tối tăm năm 1895 đã vĩnh viễn thay đổi nền y học và vật lý hiện đại."
+                        </p>
+                    </div>
+                </div>
+                <div class="image-scanner hidden-right" onclick="openModal('hinh_rontgen.jpg', 'Wilhelm Conrad Röntgen & Ảnh X-quang đầu tiên')">
+                    <div class="scan-line"></div>
+                    <img src="hinh_rontgen.jpg" alt="Wilhelm Conrad Röntgen">
+                    <div class="caption">▲ Wilhelm Conrad Röntgen & Ảnh X-quang đầu tiên</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid">
+                <div class="image-scanner hidden-left" style="background: transparent; border: none; overflow: visible; box-shadow: none; pointer-events: none;">
+                    <div class="dual-scanner">
+                        <div class="img-slot" onclick="openModal('so_do_ong.png', 'Sơ đồ nguyên lý ống Coolidge')">
+                            <div class="scan-line"></div>
+                            <img src="so_do_ong.png" alt="Sơ đồ nguyên lý">
+                            <div class="sub-label">01. SƠ ĐỒ NGUYÊN LÝ</div>
+                        </div>
+                        <div class="img-slot" onclick="openModal('ong_tia_x_thuc_te.jpg', 'Thiết bị ống phát Tia X thực tế trong y tế')">
+                            <div class="scan-line"></div>
+                            <img src="ong_tia_x_thuc_te.jpg" alt="Ảnh thực tế ống Coolidge">
+                            <div class="sub-label">02. THIẾT BỊ THỰC TẾ</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-content hidden-right">
+                    <div class="tech-panel">
+                        <h2>Tổng quan Ống Coolidge</h2>
+                        <h3>Cấu tạo cơ bản</h3>
+                        <p>Ống thủy tinh chân không cao (10⁻³ mmHg) chứa hai điện cực chính:</p>
+                        <ul class="tech-list">
+                            <li><strong>Cathode (-):</strong> Cực âm, là một dây tóc nung nóng bằng kim loại.</li>
+                            <li><strong>Anode (+):</strong> Cực dương (Đối âm cực), khối kim loại nặng (Wolfram/Platin) chịu nhiệt cực cao.</li>
+                        </ul>
+                        <div class="digital-readout" style="font-size: 1.1rem; padding: 15px;">
+                            QUY TRÌNH: Phát xạ e⁻ ➔ Tăng tốc ➔ Va chạm ➔ Tia X
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid">
+                <div class="text-content hidden-left">
+                    <span class="tech-tag">BƯỚC 01</span>
+                    <div class="tech-panel">
+                        <h2>Phát xạ nhiệt Electron</h2>
+                        <h3>Vì sao Cathode phát ra electron?</h3>
+                        <p>Cathode không tự nhiên phát ra electron mà dựa vào <span class="highlight">hiệu ứng phát xạ nhiệt</span>.</p>
+                        <ul class="tech-list">
+                            <li>Dòng điện phụ chạy qua dây tóc Cathode (Wolfram).</li>
+                            <li>Nhiệt độ tăng lên mức cực cao (> 2000°C).</li>
+                            <li>Electron nhận đủ nhiệt năng, thắng được <strong>công thoát</strong> kim loại.</li>
+                            <li>Electron bứt ra, tạo đám mây điện tích âm quanh dây tóc.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="image-scanner hidden-right" onclick="openModal('phat_xa_nhiet.jpg', 'Minh họa hiện tượng phát xạ nhiệt electron tại Cathode')">
+                    <div class="scan-line"></div>
+                    <img src="phat_xa_nhiet.jpg" alt="Phát xạ nhiệt">
+                    <div class="caption">▲ Đám mây electron bứt ra từ sợi đốt Cathode</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid">
+                <div class="image-scanner hidden-left" onclick="openModal('tang_toc_electron.jpg', 'Chùm electron được tăng tốc trong điện trường mạnh')">
+                    <div class="scan-line"></div>
+                    <img src="tang_toc_electron.jpg" alt="Tăng tốc electron">
+                    <div class="caption">▲ Lực tĩnh điện hút chùm electron lao về Anode</div>
+                </div>
+                <div class="text-content hidden-right">
+                    <span class="tech-tag">BƯỚC 02</span>
+                    <div class="tech-panel">
+                        <h2>Quá trình tăng tốc</h2>
+                        <h3>Cú hích điện trường</h3>
+                        <p>Đám mây electron cần một lực đẩy cực lớn để lao sang đối diện.</p>
+                        <ul class="tech-list">
+                            <li>Đặt một <span class="highlight">Hiệu điện thế cao (U_AK)</span> từ vài chục đến hàng trăm kV.</li>
+                            <li>Anode (+) sinh ra lực hút tĩnh điện cực mạnh.</li>
+                            <li>Chùm electron lao đi với vận tốc khổng lồ.</li>
+                        </ul>
+                        <div class="digital-readout" style="font-size: 1.5rem; text-align:center;">
+                            W<sub>đ</sub> = |e| · U<sub>AK</sub>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid">
+                <div class="text-content hidden-left">
+                    <span class="tech-tag">BƯỚC 03</span>
+                    <div class="tech-panel">
+                        <h2>Sự hình thành Tia X</h2>
+                        <h3>Hiện tượng Bức xạ hãm</h3>
+                        <p>Khi chùm e⁻ tốc độ cao đập mạnh vào Anode, chúng bị mạng tinh thể kim loại hãm lại đột ngột.</p>
+                        <ul class="tech-list">
+                            <li><strong>Chuyển hóa năng lượng:</strong> Động năng khổng lồ được giải phóng.</li>
+                            <li><strong>99% Năng lượng:</strong> Biến thành nhiệt năng làm nóng đối âm cực.</li>
+                            <li><strong>1% Năng lượng:</strong> Phát ra dạng photon mang năng lượng cao — <span class="highlight">Tia X</span>.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="image-scanner hidden-right" onclick="openModal('buc_xa_ham.png', 'Động năng chuyển hóa thành Tia X (Bức xạ hãm)')">
+                    <div class="scan-line"></div>
+                    <img src="buc_xa_ham.png" alt="Bức xạ hãm">
+                    <div class="caption">▲ Electron va chạm hạt nhân Anode và giải phóng tia X</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid">
+                <div class="text-content hidden-left">
+                    <div class="tech-panel">
+                        <h2>Đặc tính Tia X</h2>
+                        <h3>1. Bản chất sóng điện từ</h3>
+                        <p>Bước sóng cực ngắn (λ ~ 10⁻¹¹m đến 10⁻⁸m). Truyền thẳng, không bị lệch trong điện trường.</p>
+                        
+                        <h3>2. Khả năng đâm xuyên</h3>
+                        <p>Xuyên qua giấy, gỗ, mô mềm. <br><span class="highlight">Bị chặn lại bởi Xương và Chì.</span></p>
+                    </div>
+                </div>
+                <div class="tech-panel hidden-right">
+                    <h3>3. Các tương tác khác</h3>
+                    <ul class="tech-list">
+                        <li><strong>Tác dụng lên phim ảnh:</strong> Cơ sở để chụp X-quang y tế.</li>
+                        <li><strong>Làm phát quang:</strong> Kích thích ZnS, CdS phát sáng.</li>
+                        <li><strong>Ion hóa không khí:</strong> Cơ sở cho máy đo liều lượng.</li>
+                    </ul>
+                    <div class="warning-box">
+                        <h3>An toàn bức xạ</h3>
+                        <p style="margin-bottom: 0;">Hủy diệt tế bào. Nhân viên y tế phải đứng sau vách chắn Chì.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid">
+                <div class="text-content hidden-left">
+                    <div class="tech-panel">
+                        <h2>Sự suy giảm cường độ</h2>
+                        <p>Cường độ yếu dần khi đi qua vật chất theo hàm mũ:</p>
+                        <div class="digital-readout" style="text-align: center;">I = I₀ · e<sup>-μx</sup></div>
+                        <p style="font-size: 1rem; color: var(--text-secondary); margin-top: 15px;">
+                            <strong>I₀:</strong> Cường độ ban đầu | <strong>x:</strong> Độ dày vật chất | <strong>μ:</strong> Hệ số hấp thụ
+                        </p>
+                    </div>
+                </div>
+                <div class="image-scanner hidden-right" style="flex-direction: column; justify-content: flex-start;" onclick="openModal('bieu_do_suy_giam.png', 'Đồ thị suy giảm cường độ Tia X')">
+                    <div class="scan-line"></div>
+                    <img src="bieu_do_suy_giam.png" alt="Đồ thị" style="max-height: 40vh; margin-top: 10px; object-fit: contain !important;">
+                    <div class="tech-panel" style="width: 100%; padding: 20px; margin-top: 20px; background: rgba(15, 23, 42, 0.8);">
+                        <table class="data-table">
+                            <thead><tr><th>Năng lượng</th><th>Trong Xương</th><th>Trong Cơ</th></tr></thead>
+                            <tbody>
+                                <tr><td>50 keV</td><td class="highlight">3.32 (Rất cao)</td><td>0.54</td></tr>
+                                <tr><td>4000 keV</td><td>0.05</td><td>0.09</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid" style="grid-template-columns: 1fr;">
+                <div class="tech-panel hidden-left" style="width: 100%; max-width: 1200px; margin: 0 auto;">
+                    <span class="tech-tag">HỆ THỐNG KIỂM TRA KIẾN THỨC</span>
+                    <h2 style="text-align: center; margin-bottom: 40px;">BẠN ĐÃ NẮM ĐƯỢC BAO NHIÊU % BÀI HỌC?</h2>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+                        <div>
+                            <h3>Câu 1: Quá trình tạo tia X trong ống Coolidge chuyển hóa bao nhiêu phần trăm động năng thành Tia X?</h3>
+                            <div class="quiz-box">
+                                <button class="quiz-btn" onclick="checkAnswer(this, false)">A. Khoảng 99%</button>
+                                <button class="quiz-btn" onclick="checkAnswer(this, false)">B. Khoảng 50%</button>
+                                <button class="quiz-btn" onclick="checkAnswer(this, false)">C. Khoảng 10%</button>
+                                <button class="quiz-btn" onclick="checkAnswer(this, true)">D. Khoảng 1%</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3>Câu 2: Khả năng đâm xuyên của Tia X KHÓ đi qua vật liệu nào dưới đây nhất?</h3>
+                            <div class="quiz-box">
+                                <button class="quiz-btn" onclick="checkAnswer(this, false)">A. Giấy carton</button>
+                                <button class="quiz-btn" onclick="checkAnswer(this, true)">B. Tấm Chì (Pb)</button>
+                                <button class="quiz-btn" onclick="checkAnswer(this, false)">C. Khối gỗ</button>
+                                <button class="quiz-btn" onclick="checkAnswer(this, false)">D. Mô mềm (Cơ)</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="slide">
+            <div class="content-grid" style="grid-template-columns: 1fr;">
+                <div class="tech-panel hidden-right" style="width: 100%; max-width: 1200px; margin: 0 auto; background: rgba(15, 23, 42, 0.85);">
+                    <span class="tech-tag">GIAI ĐOẠN HOÀN TẤT</span>
+                    <h2 style="text-align: center;">ĐỘI NGŨ PHÁT TRIỂN DỰ ÁN</h2>
+                    
+                    <div class="team-grid">
+                        
+                        <div class="member-card mvp-card">
+                            <div class="member-name">Quốc Bảo</div>
+                            <div class="member-role">Thuyết trình nội dung</div>
+                            <div class="progress-container">
+                                <div class="progress-fill mvp" style="width: 0%;" data-target="100%">
+                                    <span class="progress-text" style="color: var(--gold);">100% (Tiên phong)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card mvp-card">
+                            <div class="member-name">Hồ Đức Tuấn</div>
+                            <div class="member-role">Làm slide nội dung + Lên bộ câu hỏi</div>
+                            <div class="progress-container">
+                                <div class="progress-fill mvp" style="width: 0%;" data-target="100%">
+                                    <span class="progress-text" style="color: var(--gold);">100% (Đóng góp lớn)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card">
+                            <div class="member-name">Nguyễn Thành Thiện Nhân</div>
+                            <div class="member-role">Làm nội dung, Tìm kiếm tư liệu hình ảnh</div>
+                            <div class="progress-container">
+                                <div class="progress-fill" style="width: 0%;" data-target="95%">
+                                    <span class="progress-text">95%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card">
+                            <div class="member-name">Nguyễn Huy Kiệt</div>
+                            <div class="member-role">Làm slide, Chọn lọc nội dung</div>
+                            <div class="progress-container">
+                                <div class="progress-fill" style="width: 0%;" data-target="95%">
+                                    <span class="progress-text">95%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card">
+                            <div class="member-name">Cao Minh Đạt</div>
+                            <div class="member-role">Thuyết trình nội dung</div>
+                            <div class="progress-container">
+                                <div class="progress-fill" style="width: 0%;" data-target="92%">
+                                    <span class="progress-text">92%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="member-card">
+                            <div class="member-name">Nguyễn Duy Thức</div>
+                            <div class="member-role">Cấu trúc slide nội dung</div>
+                            <div class="progress-container">
+                                <div class="progress-fill" style="width: 0%;" data-target="90%">
+                                    <span class="progress-text">90%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // Xử lý Animation cuộn & Tiến độ
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.querySelectorAll('.hidden-left, .hidden-right').forEach(el => el.classList.add('show'));
+                    const slides = Array.from(document.querySelectorAll('.slide'));
+                    const index = slides.indexOf(entry.target);
+                    document.querySelectorAll('.dot').forEach((dot, i) => dot.classList.toggle('active', i === index));
+
+                    if (index === 8) {
+                        setTimeout(() => {
+                            entry.target.querySelectorAll('.progress-fill').forEach(bar => {
+                                bar.style.width = bar.getAttribute('data-target');
+                            });
+                        }, 500); 
+                    }
+                }
+            });
+        }, { threshold: 0.4 });
+
+        document.querySelectorAll('.slide').forEach(slide => observer.observe(slide));
+
+        function scrollToSlide(index) {
+            document.querySelector('.presentation-container').scrollTo({ top: window.innerHeight * index, behavior: 'smooth' });
+        }
+
+        // Logic câu hỏi
+        function checkAnswer(button, isCorrect) {
+            if(button.classList.contains('correct') || button.classList.contains('wrong')) return;
+            if (isCorrect) {
+                button.classList.add('correct');
+                button.innerHTML += " ✓ CHÍNH XÁC";
+            } else {
+                button.classList.add('wrong');
+                button.innerHTML += " ✗ SAI";
+            }
+        }
+
+        // Cửa sổ Popup
+        const modal = document.getElementById('imgModal');
+        const modalImg = document.getElementById('modalImg');
+        const modalCap = document.getElementById('modalCap');
+        const modalWin = document.querySelector('.modal-window');
+
+        function openModal(src, caption) {
+            modalImg.src = src; modalCap.innerText = caption; modal.style.display = 'flex';
+            setTimeout(() => { modal.style.opacity = '1'; modalWin.style.transform = 'scale(1)'; }, 10);
+        }
+
+        function closeModal() {
+            modal.style.opacity = '0'; modalWin.style.transform = 'scale(0.95)';
+            setTimeout(() => { modal.style.display = 'none'; }, 400);
+        }
+        document.addEventListener('keydown', function(event) { if (event.key === "Escape") closeModal(); });
+    </script>
+</body>
+</html>
